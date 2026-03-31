@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pokémon Math Quiz</title>
+  <style>
+    :root{
+      --bg:#f5f7fb;
+      --card:#ffffff;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --accent:#2563eb;
+      --good:#166534;
+      --bad:#b91c1c;
+      --border:#dbe4f0;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Arial, Helvetica, sans-serif;
+      background:linear-gradient(180deg,#eef4ff 0%, #f8fbff 100%);
+      color:var(--text);
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+    }
+    .game{
+      width:100%;
+      max-width:860px;
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:20px;
+      box-shadow:0 18px 45px rgba(0,0,0,.08);
+      overflow:hidden;
+    }
+    .top{
+      padding:20px 24px;
+      background:#e8f0ff;
+      border-bottom:1px solid var(--border);
+    }
+    h1{
+      margin:0 0 8px 0;
+      font-size:30px;
+    }
+    .subtitle{
+      margin:0;
+      color:var(--muted);
+      font-size:16px;
+    }
+    .stats{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:12px;
+      padding:20px 24px 0;
+    }
+    .stat{
+      background:#f8fbff;
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:14px 16px;
+      text-align:center;
+    }
+    .stat-label{
+      font-size:13px;
+      color:var(--muted);
+      margin-bottom:6px;
+    }
+    .stat-value{
+      font-size:28px;
+      font-weight:bold;
+    }
+    .content{
+      display:grid;
+      grid-template-columns:1.15fr .85fr;
+      gap:20px;
+      padding:20px 24px 24px;
+    }
+    .quiz-card, .feedback-card{
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:20px;
+      background:#fff;
+    }
+    .question-type{
+      display:inline-block;
+      padding:6px 10px;
+      border-radius:999px;
+      background:#eff6ff;
+      color:#1d4ed8;
+      font-size:13px;
+      font-weight:bold;
+      margin-bottom:14px;
+    }
+    .question{
+      font-size:38px;
+      font-weight:bold;
+      margin:8px 0 18px;
+      line-height:1.2;
+    }
+    .answers{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
+      margin-top:6px;
+    }
+    .answer-btn, .next-btn, .restart-btn{
+      border:none;
+      border-radius:14px;
+      padding:16px;
+      font-size:22px;
+      font-weight:bold;
+      cursor:pointer;
+      transition:transform .08s ease, box-shadow .08s ease, opacity .15s ease;
+    }
+    .answer-btn{
+      background:#f3f7ff;
+      border:1px solid var(--border);
+      color:var(--text);
+    }
+    .answer-btn:hover:not(:disabled),
+    .next-btn:hover,
+    .restart-btn:hover{
+      transform:translateY(-1px);
+      box-shadow:0 10px 18px rgba(37,99,235,.12);
+    }
+    .answer-btn:disabled{
+      opacity:.7;
+      cursor:not-allowed;
+    }
+    .feedback-card{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:flex-start;
+      text-align:center;
+      min-height:430px;
+    }
+    .feedback-title{
+      font-size:28px;
+      font-weight:bold;
+      margin:6px 0 10px;
+      min-height:38px;
+    }
+    .good{color:var(--good)}
+    .bad{color:var(--bad)}
+    .feedback-text{
+      font-size:18px;
+      min-height:54px;
+      color:var(--muted);
+      margin-bottom:14px;
+    }
+    .pokemon{
+      width:100%;
+      max-width:260px;
+      height:260px;
+      object-fit:contain;
+      display:none;
+      margin:8px 0 16px;
+    }
+    .next-btn{
+      background:var(--accent);
+      color:#fff;
+      width:100%;
+      max-width:240px;
+      margin-top:auto;
+    }
+    .restart-btn{
+      background:#111827;
+      color:#fff;
+      width:100%;
+      max-width:240px;
+      margin-top:12px;
+      display:none;
+    }
+    .small{
+      font-size:13px;
+      color:var(--muted);
+      margin-top:14px;
+      line-height:1.5;
+    }
+    @media (max-width: 760px){
+      .content{
+        grid-template-columns:1fr;
+      }
+      .stats{
+        grid-template-columns:1fr;
+      }
+      .question{
+        font-size:32px;
+      }
+      .answers{
+        grid-template-columns:1fr;
+      }
+      .feedback-card{
+        min-height:auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game">
+    <div class="top">
+      <h1>Pokémon Math Quiz</h1>
+      <p class="subtitle">Answer the maths question. Charizard appears when you are right. Psyduck appears when you are wrong.</p>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Score</div>
+        <div class="stat-value" id="score">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Question</div>
+        <div class="stat-value"><span id="currentQuestion">1</span>/10</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Streak</div>
+        <div class="stat-value" id="streak">0</div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="quiz-card">
+        <div class="question-type" id="questionType">Addition</div>
+        <div class="question" id="questionText">7 + 5 = ?</div>
+        <div class="answers" id="answers"></div>
+      </div>
+
+      <div class="feedback-card">
+        <div class="feedback-title" id="feedbackTitle">Let's begin!</div>
+        <div class="feedback-text" id="feedbackText">Pick the correct answer to start the game.</div>
+
+        <img
+          id="charizardImg"
+          class="pokemon"
+          alt="Charizard from Wikipedia"
+          src="https://upload.wikimedia.org/wikipedia/en/thumb/1/1f/Pok%C3%A9mon_Charizard_art.png/250px-Pok%C3%A9mon_Charizard_art.png"
+        />
+
+        <img
+          id="psyduckImg"
+          class="pokemon"
+          alt="Psyduck from Wikipedia"
+          src="https://upload.wikimedia.org/wikipedia/en/2/2d/Pok%C3%A9mon_Psyduck_art.png"
+        />
+
+        <button class="next-btn" id="nextBtn" onclick="nextQuestion()" disabled>Next Question</button>
+        <button class="restart-btn" id="restartBtn" onclick="restartGame()">Play Again</button>
+
+        <div class="small">
+          Image sources are Wikipedia/Wikimedia-hosted images for Charizard and Psyduck.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TOTAL_QUESTIONS = 10;
+    let score = 0;
+    let streak = 0;
+    let questionNumber = 1;
+    let currentAnswer = null;
+    let answered = false;
+
+    const questionText = document.getElementById('questionText');
+    const questionType = document.getElementById('questionType');
+    const answersDiv = document.getElementById('answers');
+    const feedbackTitle = document.getElementById('feedbackTitle');
+    const feedbackText = document.getElementById('feedbackText');
+    const scoreEl = document.getElementById('score');
+    const streakEl = document.getElementById('streak');
+    const currentQuestionEl = document.getElementById('currentQuestion');
+    const charizardImg = document.getElementById('charizardImg');
+    const psyduckImg = document.getElementById('psyduckImg');
+    const nextBtn = document.getElementById('nextBtn');
+    const restartBtn = document.getElementById('restartBtn');
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function makeQuestion() {
+      const types = ['Addition', 'Subtraction', 'Multiplication', 'Division'];
+      const type = types[randInt(0, types.length - 1)];
+      let a, b, text, answer;
+
+      if (type === 'Addition') {
+        a = randInt(10, 99);
+        b = randInt(10, 99);
+        answer = a + b;
+        text = `${a} + ${b} = ?`;
+      } else if (type === 'Subtraction') {
+        a = randInt(20, 99);
+        b = randInt(1, a - 1);
+        answer = a - b;
+        text = `${a} - ${b} = ?`;
+      } else if (type === 'Multiplication') {
+        a = randInt(2, 12);
+        b = randInt(2, 12);
+        answer = a * b;
+        text = `${a} × ${b} = ?`;
+      } else {
+        b = randInt(2, 12);
+        answer = randInt(2, 12);
+        a = b * answer;
+        text = `${a} ÷ ${b} = ?`;
+      }
+
+      const options = new Set([answer]);
+      while (options.size < 4) {
+        let wrong;
+        const spread = Math.max(3, Math.floor(Math.abs(answer) * 0.25));
+        wrong = answer + randInt(-spread, spread);
+        if (wrong === answer || wrong < 0) continue;
+        options.add(wrong);
+      }
+
+      return {
+        type,
+        text,
+        answer,
+        options: shuffle([...options])
+      };
+    }
+
+    function renderQuestion() {
+      answered = false;
+      nextBtn.disabled = true;
+      charizardImg.style.display = 'none';
+      psyduckImg.style.display = 'none';
+
+      const q = makeQuestion();
+      currentAnswer = q.answer;
+      questionType.textContent = q.type;
+      questionText.textContent = q.text;
+      currentQuestionEl.textContent = questionNumber;
+
+      answersDiv.innerHTML = '';
+      q.options.forEach(option => {
+        const btn = document.createElement('button');
+        btn.className = 'answer-btn';
+        btn.textContent = option;
+        btn.onclick = () => checkAnswer(option, btn);
+        answersDiv.appendChild(btn);
+      });
+
+      if (questionNumber === 1 && score === 0 && streak === 0) {
+        feedbackTitle.textContent = "Let's begin!";
+        feedbackTitle.className = 'feedback-title';
+        feedbackText.textContent = 'Pick the correct answer to start the game.';
+      } else {
+        feedbackTitle.textContent = 'Your turn!';
+        feedbackTitle.className = 'feedback-title';
+        feedbackText.textContent = 'Choose one answer.';
+      }
+    }
+
+    function checkAnswer(selected, clickedButton) {
+      if (answered) return;
+      answered = true;
+
+      const allButtons = document.querySelectorAll('.answer-btn');
+      allButtons.forEach(btn => btn.disabled = true);
+
+      if (selected === currentAnswer) {
+        score++;
+        streak++;
+        scoreEl.textContent = score;
+        streakEl.textContent = streak;
+        clickedButton.style.outline = '3px solid #16a34a';
+
+        feedbackTitle.textContent = 'Correct!';
+        feedbackTitle.className = 'feedback-title good';
+        feedbackText.textContent = 'Great job. Charizard is here to cheer you on!';
+        charizardImg.style.display = 'block';
+        psyduckImg.style.display = 'none';
+      } else {
+        streak = 0;
+        streakEl.textContent = streak;
+        clickedButton.style.outline = '3px solid #dc2626';
+
+        allButtons.forEach(btn => {
+          if (Number(btn.textContent) === currentAnswer) {
+            btn.style.outline = '3px solid #16a34a';
+          }
+        });
+
+        feedbackTitle.textContent = 'Oops!';
+        feedbackTitle.className = 'feedback-title bad';
+        feedbackText.textContent = `Not quite. The correct answer is ${currentAnswer}. Psyduck says try again next round!`;
+        psyduckImg.style.display = 'block';
+        charizardImg.style.display = 'none';
+      }
+
+      nextBtn.disabled = false;
+      if (questionNumber === TOTAL_QUESTIONS) {
+        nextBtn.textContent = 'See Result';
+      }
+    }
+
+    function nextQuestion() {
+      if (questionNumber < TOTAL_QUESTIONS) {
+        questionNumber++;
+        nextBtn.textContent = 'Next Question';
+        renderQuestion();
+      } else {
+        showFinalScreen();
+      }
+    }
+
+    function showFinalScreen() {
+      answersDiv.innerHTML = '';
+      questionType.textContent = 'Finished';
+      questionText.textContent = `You scored ${score} out of ${TOTAL_QUESTIONS}!`;
+
+      charizardImg.style.display = score >= 7 ? 'block' : 'none';
+      psyduckImg.style.display = score < 7 ? 'block' : 'none';
+
+      if (score === TOTAL_QUESTIONS) {
+        feedbackTitle.textContent = 'Perfect score!';
+        feedbackTitle.className = 'feedback-title good';
+        feedbackText.textContent = 'Amazing work. You got every question correct.';
+      } else if (score >= 7) {
+        feedbackTitle.textContent = 'Well done!';
+        feedbackTitle.className = 'feedback-title good';
+        feedbackText.textContent = 'Strong effort. You did really well.';
+      } else {
+        feedbackTitle.textContent = 'Good try!';
+        feedbackTitle.className = 'feedback-title';
+        feedbackText.textContent = 'Keep practising and you will get even better.';
+      }
+
+      nextBtn.style.display = 'none';
+      restartBtn.style.display = 'inline-block';
+    }
+
+    function restartGame() {
+      score = 0;
+      streak = 0;
+      questionNumber = 1;
+      scoreEl.textContent = score;
+      streakEl.textContent = streak;
+      nextBtn.style.display = 'inline-block';
+      nextBtn.textContent = 'Next Question';
+      restartBtn.style.display = 'none';
+      renderQuestion();
+    }
+
+    renderQuestion();
+  </script>
+</body>
+</html>
